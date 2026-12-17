@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuadrícula rosa</title>
+<meta name="claude:search" content="Aplicación de dibujo pixel art a pantalla completa sobre una cuadrícula de cuadraditos rosa claro. Se pinta celda a celda en rosa oscuro o verde lima con pincel, borrador, cubeta de relleno y línea, desde un menú en una ventana flotante que se puede mover y plegar. Parecido a un patrón de punto de cruz, ganchillo o tapiz en rosa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--light:#e97fb1;--dark:#dd4a92;--ink:light-dark(#4a0f2c,#fde4f0);--panel:light-dark(#fff,#3a1628);--soft:light-dark(#fdeef5,#2a0f1d);--hov:light-dark(#f8d3e5,#4a1c33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--light);color:var(--ink);font:16px/1.4 Fredoka,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;display:grid;place-items:center;background:var(--light)}
+canvas{display:block;touch-action:none;cursor:crosshair}
+#win{position:fixed;top:16px;left:16px;width:232px;background:var(--panel);border-radius:16px;box-shadow:0 10px 40px #7a103f55;z-index:2;user-select:none;max-height:calc(100% - 32px);display:flex;flex-direction:column}
+#bar{display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;cursor:grab;touch-action:none;border-bottom:1px solid var(--hov)}
+#bar:active{cursor:grabbing}
+#bar b{flex:1;font-weight:600;color:var(--dark);font-size:17px}
+#body{padding:10px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+#win.min #body{display:none}#win.min #bar{border:0}
+.sec{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--soft)}
+.sec.one{grid-template-columns:1fr}
+h2{font-size:13px;font-weight:500;margin:0 0 -6px 4px;opacity:.75}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover{background:var(--hov)}
+button:focus-visible,select:focus-visible{outline:3px solid var(--dark);outline-offset:2px}
+button[aria-pressed=true]{background:var(--dark);color:#fff}
+button:disabled{opacity:.35;cursor:default;background:transparent}
+button svg{width:20px;height:20px;flex:none}
+.ic{min-width:44px;padding:0}
+select{font:inherit;font-size:16px;min-height:44px;width:100%;border-radius:10px;border:0;padding:0 8px;background:var(--soft);color:var(--ink)}
+label{font-size:13px;display:grid;gap:4px;opacity:.9}
+[hidden]{display:none!important}
+.sw i{width:20px;height:20px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 2px #0002}
+.sw[aria-pressed=true] i{box-shadow:0 0 0 2px #fff}
+#confirm{grid-template-columns:1fr 1fr;align-items:center}
+#confirm span{grid-column:1/-1;text-align:center;font-size:14px;padding-top:4px}
+.hint{font-size:13px;opacity:.7;margin:0 4px}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" aria-label="Lienzo de cuadrícula"></canvas></div>
+
+<div id="win" role="dialog" aria-label="Menú de herramientas">
+  <div id="bar" title="Arrastra para mover">
+    <b>Cuadrícula rosa</b>
+    <button id="min" class="ic" aria-label="Plegar menú" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 12h12"/></svg></button>
+  </div>
+  <div id="body">
+    <h2>Color</h2>
+    <div class="sec" role="group" aria-label="Color">
+      <button id="c-1" class="sw" aria-pressed="true" title="Rosa (1)"><i style="background:#dd4a92"></i>Rosa</button>
+      <button id="c-2" class="sw" aria-pressed="false" title="Verde (2)"><i style="background:#c7ff34"></i>Verde</button>
+    </div>
+    <h2>Herramientas</h2>
+    <div class="sec">
+      <button id="t-pen" aria-pressed="true" title="Pincel (P)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4L8 20H4v-4z"/></svg>Pintar</button>
+      <button id="t-eraser" aria-pressed="false" title="Borrador (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h13M5 15l9-9 5 5-9 9H8z"/></svg>Borrar</button>
+      <button id="t-fill" aria-pressed="false" title="Rellenar (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l7-7 8 8-7 7z"/><path d="M20 15s2 2.5 2 4a2 2 0 01-4 0c0-1.5 2-4 2-4z"/></svg>Rellenar</button>
+      <button id="t-line" aria-pressed="false" title="Línea (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19L19 5"/></svg>Línea</button>
+    </div>
+    <label for="size">Grosor del pincel
+      <select id="size"><option value="1">1 cuadradito</option><option value="2">2 cuadraditos</option><option value="3">3 cuadraditos</option><option value="5">5 cuadraditos</option></select>
+    </label>
+    <div class="sec">
+      <button id="undo" title="Deshacer (Ctrl+Z)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>Deshacer</button>
+      <button id="redo" title="Rehacer (Ctrl+Y)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg>Rehacer</button>
+    </div>
+    <label for="cell">Tamaño del cuadradito
+      <select id="cell"><option value="40">Muy grande · 48 columnas</option><option value="30">Grande · 64 columnas</option><option value="24">Normal · 80 columnas</option><option value="20">Mediano · 96 columnas</option><option value="15">Pequeño · 128 columnas</option><option value="12">Muy pequeño · 160 columnas</option></select>
+    </label>
+    <div class="sec">
+      <button id="gridbtn" aria-pressed="true" title="Mostrar líneas (G)">Líneas</button>
+      <button id="fs" title="Pantalla completa">Pantalla</button>
+    </div>
+    <div class="sec one"><button id="clear">Limpiar todo</button></div>
+    <div class="sec" id="confirm" hidden><span>¿Borrar todo el dibujo?</span><button id="yes">Sí</button><button id="no">No</button></div>
+    <p class="hint">Clic derecho borra. Se guarda solo en este navegador.</p>
+  </div>
+</div>
+
+<script>
+{
+const LIGHT='#e97fb1',COLORS=[null,'#dd4a92','#c7ff34'],LINE='#d9609c',CW=1920,CH=1080;
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage'),win=document.getElementById('win');
+const $=id=>document.getElementById(id);
+let px=24,W=CW/px,H=CH/px,R=H,cells=new Uint8Array(W*R),tool='pen',color=1,size=1,showGrid=true,cw=1,ch=1;
+let undo=[],redo=[],drawing=false,last=null,lineStart=null,preview=null,erasing=false,pos=null,mini=false;
+const KEY='cuadricula-rosa-1920';
+
+const state=()=>({color,px,rows:R,c:Array.from(cells).join(''),grid:showGrid,pos,mini});
+/* las filas guardadas (R) pueden ser más que las visibles (H): el dibujo no se pierde si la ventana se achica */
+function pad(a){if(a.length>=W*R)return a;const n=new Uint8Array(W*R);n.set(a);return n}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){}}
+window.claude?.hot?.snapshot?.(state);
+function load(d){
+  if(!d||!d.px||CW%d.px||!d.c)return false;
+  const rows=d.rows||CH/d.px;if(d.c.length!==(CW/d.px)*rows)return false;
+  px=d.px;W=CW/px;R=rows;cells=Uint8Array.from(d.c,c=>c==='2'?2:c==='1'?1:0);
+  if(typeof d.grid==='boolean')showGrid=d.grid;
+  if(d.color===1||d.color===2)color=d.color;pos=d.pos||null;mini=!!d.mini;return true;
+}
+
+function fit(){
+  const r=stage.getBoundingClientRect();
+  /* columnas fijas (1920/px); las filas se ajustan al alto de la pantalla para que no queden franjas */
+  cw=r.width/W;H=Math.max(1,Math.round(r.height/cw));ch=r.height/H;
+  if(H>R){R=H;cells=pad(cells)}
+  const dpr=window.devicePixelRatio||1;
+  cv.style.width=r.width+'px';cv.style.height=r.height+'px';
+  cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();placeWin();
+}
+function draw(){
+  const VW=W*cw,VH=H*ch;
+  ctx.fillStyle=LIGHT;ctx.fillRect(0,0,VW,VH);
+  const pv=tool==='line'&&!erasing?color:0;
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const i=y*W+x,v=preview&&preview.has(i)?pv:cells[i];
+    if(v){ctx.fillStyle=COLORS[v];ctx.fillRect(Math.floor(x*cw),Math.floor(y*ch),Math.ceil((x+1)*cw)-Math.floor(x*cw),Math.ceil((y+1)*ch)-Math.floor(y*ch))}
+  }
+  if(showGrid&&cw>=4){
+    ctx.strokeStyle=LINE;ctx.lineWidth=1;ctx.globalAlpha=.6;ctx.beginPath();
+    for(let x=1;x<W;x++){const X=Math.floor(x*cw)+.5;ctx.moveTo(X,0);ctx.lineTo(X,VH)}
+    for(let y=1;y<H;y++){const Y=Math.floor(y*ch)+.5;ctx.moveTo(0,Y);ctx.lineTo(VW,Y)}
+    ctx.stroke();ctx.globalAlpha=1;
+  }
+}
+function snapshot(){undo.push(cells.slice());if(undo.length>100)undo.shift();redo=[];ui()}
+function ui(){$('undo').disabled=!undo.length;$('redo').disabled=!redo.length}
+function cellAt(e){
+  const r=cv.getBoundingClientRect();
+  return[Math.floor((e.clientX-r.left)/cw),Math.floor((e.clientY-r.top)/ch)];
+}
+function stampSet(x,y,set){
+  const o=Math.floor((size-1)/2);
+  for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++){
+    const cx=x-o+dx,cy=y-o+dy;
+    if(cx>=0&&cy>=0&&cx<W&&cy<H)set.add(cy*W+cx);
+  }
+}
+function lineCells(a,b){
+  const s=new Set();let[x0,y0]=a;const[x1,y1]=b;
+  const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let err=dx+dy;
+  for(;;){stampSet(x0,y0,s);if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}}
+  return s;
+}
+function apply(set,val){for(const i of set)cells[i]=val}
+function fill(x,y){
+  if(x<0||y<0||x>=W||y>=H)return;
+  const target=cells[y*W+x],val=erasing?0:color;if(target===val)return;
+  const st=[y*W+x];
+  while(st.length){const i=st.pop();if(cells[i]!==target)continue;cells[i]=val;
+    const cx=i%W,cy=(i/W)|0;
+    if(cx>0)st.push(i-1);if(cx<W-1)st.push(i+1);if(cy>0)st.push(i-W);if(cy<H-1)st.push(i+W);}
+}
+stage.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointerdown',e=>{
+  e.preventDefault();cv.setPointerCapture(e.pointerId);
+  erasing=tool==='eraser'||e.button===2;
+  const p=cellAt(e);snapshot();drawing=true;
+  if(tool==='fill'){fill(...p);drawing=false;draw();save();return}
+  if(tool==='line'){lineStart=p;preview=lineCells(p,p);draw();return}
+  last=p;apply(lineCells(p,p),erasing?0:color);draw();
+});
+cv.addEventListener('pointermove',e=>{
+  if(!drawing)return;const p=cellAt(e);
+  if(tool==='line'){preview=lineCells(lineStart,p);draw();return}
+  apply(lineCells(last,p),erasing?0:color);last=p;draw();
+});
+function end(){
+  if(!drawing)return;drawing=false;
+  if(tool==='line'&&preview){apply(preview,erasing?0:color);preview=null}
+  draw();save();
+}
+cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
+
+/* ventana del menú: mover y plegar */
+function placeWin(){
+  const w=win.offsetWidth,h=win.offsetHeight,vw=innerWidth,vh=innerHeight;
+  const p=pos||{x:16,y:16};
+  win.style.left=Math.max(0,Math.min(vw-w,p.x))+'px';
+  win.style.top=Math.max(0,Math.min(vh-Math.min(h,60),p.y))+'px';
+}
+let drag=null;
+$('bar').addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;
+  drag={dx:e.clientX-win.offsetLeft,dy:e.clientY-win.offsetTop};$('bar').setPointerCapture(e.pointerId);
+});
+$('bar').addEventListener('pointermove',e=>{if(!drag)return;pos={x:e.clientX-drag.dx,y:e.clientY-drag.dy};placeWin()});
+$('bar').addEventListener('pointerup',()=>{if(drag){drag=null;save()}});
+function setMini(m){mini=m;win.classList.toggle('min',m);$('min').setAttribute('aria-expanded',!m);$('min').setAttribute('aria-label',m?'Abrir menú':'Plegar menú');
+  $('min').innerHTML=m?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 12h12"/></svg>'}
+$('min').onclick=()=>{setMini(!mini);placeWin();save()};
+
+function setColor(c){color=c;for(const k of[1,2])$('c-'+k).setAttribute('aria-pressed',k===c);if(tool==='eraser')setTool('pen');save()}
+for(const k of[1,2])$('c-'+k).onclick=()=>setColor(k);
+function setTool(t){tool=t;for(const k of['pen','eraser','fill','line'])$('t-'+k).setAttribute('aria-pressed',k===t)}
+for(const k of['pen','eraser','fill','line'])$('t-'+k).onclick=()=>setTool(k);
+$('size').onchange=e=>size=+e.target.value;
+$('undo').onclick=()=>{if(!undo.length)return;redo.push(cells.slice());cells=pad(undo.pop());draw();save();ui()};
+$('redo').onclick=()=>{if(!redo.length)return;undo.push(cells.slice());cells=pad(redo.pop());draw();save();ui()};
+$('gridbtn').onclick=()=>{showGrid=!showGrid;$('gridbtn').setAttribute('aria-pressed',showGrid);draw();save()};
+$('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('fs').disabled=true;$('fs').title='Tu navegador no permite pantalla completa aquí'}};
+$('clear').onclick=()=>{$('confirm').hidden=false};
+$('no').onclick=()=>{$('confirm').hidden=true};
+$('yes').onclick=()=>{snapshot();cells.fill(0);draw();save();$('confirm').hidden=true};
+$('cell').onchange=e=>{
+  const np=+e.target.value,nw=CW/np,nr=Math.max(1,Math.ceil(R*px/np)),n=new Uint8Array(nw*nr);
+  for(let y=0;y<nr;y++)for(let x=0;x<nw;x++){
+    const ox=Math.floor((x+.5)*np/px),oy=Math.floor((y+.5)*np/px);
+    if(oy<R)n[y*nw+x]=cells[oy*W+ox];
+  }
+  px=np;W=nw;R=nr;cells=n;undo=[];redo=[];ui();fit();save();
+};
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='SELECT')return;
+  const k=e.key.toLowerCase(),m={p:'pen',b:'pen',e:'eraser',f:'fill',l:'line'};
+  if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click();return}
+  if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();$('redo').click();return}
+  if(e.ctrlKey||e.metaKey||e.altKey)return;
+  if(m[k])setTool(m[k]);
+  if(k==='1'||k==='2')setColor(+k);
+  if(k==='g')$('gridbtn').click();
+  if(k==='m')$('min').click();
+});
+addEventListener('resize',placeWin);
+
+function start(d){
+  let ok=load(d);
+  if(!ok){try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}}
+  $('cell').value=px;$('gridbtn').setAttribute('aria-pressed',showGrid);setMini(mini);for(const k of[1,2])$('c-'+k).setAttribute('aria-pressed',k===color);
+  ui();fit();
+  const ro=new ResizeObserver(fit);ro.observe(stage);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
