@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuadrícula rosa</title>
-<meta name="claude:search" content="Aplicación de dibujo pixel art a pantalla completa sobre una cuadrícula de cuadraditos rosa claro. Se pinta celda a celda en rosa oscuro o verde lima con pincel, borrador, cubeta de relleno y línea, desde un menú en una ventana flotante que se puede mover y plegar, y el dibujo se descarga como imagen PNG. Parecido a un patrón de punto de cruz, ganchillo o tapiz en rosa.">
+<meta name="claude:search" content="Aplicación de dibujo pixel art a pantalla completa sobre una cuadrícula de cuadraditos rosa claro. Se pinta celda a celda en rosa oscuro, verde lima o cualquier color elegido con un selector de color o escribiendo su código HEX con pincel, borrador, cubeta de relleno y línea, desde un menú en una ventana flotante que se puede mover y plegar, incluye dibujos ya hechos (osito, flor, casa, nube, estrellas, pájaro, caritas) para estampar en el color elegido, patrones geométricos para pintar con pincel, permite subir una imagen semitransparente para calcarla encima, y el dibujo se descarga como imagen PNG con fondo o sin fondo (transparente). Parecido a un patrón de punto de cruz, ganchillo o tapiz en rosa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -34,6 +34,36 @@ button svg{width:20px;height:20px;flex:none}
 select{font:inherit;font-size:16px;min-height:44px;width:100%;border-radius:10px;border:0;padding:0 8px;background:var(--soft);color:var(--ink)}
 label{font-size:13px;display:grid;gap:4px;opacity:.9}
 [hidden]{display:none!important}
+#tr-ctl input[type=range]{width:100%;accent-color:var(--dark);height:28px}
+#tr-ctl .lr{display:flex;justify-content:space-between}
+body.moving canvas{cursor:move}
+.stamps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.stamps button{min-height:48px;padding:4px;flex-direction:column;gap:2px;font-size:11px;line-height:1.1}
+.stamps canvas{width:100%;height:34px;object-fit:contain;cursor:inherit}
+.stamps button[aria-pressed=true] canvas{filter:brightness(0) invert(1)}
+.pats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pats button{min-height:40px;padding:3px;aspect-ratio:1}
+.pats canvas{width:100%;height:100%;border-radius:6px;image-rendering:pixelated;cursor:inherit}
+.pats button[aria-pressed=true]{outline:3px solid var(--dark);outline-offset:1px;background:transparent}
+.recent{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;padding:2px}
+.recent button{min-width:36px;min-height:36px;padding:0;border-radius:9px;box-shadow:inset 0 0 0 2px #0002}
+.recent button[aria-pressed=true]{outline:3px solid var(--dark);outline-offset:1px}
+#pick{padding:10px;gap:10px}
+#pk-use{background:var(--dark);color:#fff}
+#c-x[aria-expanded=true],#t-stamp[aria-expanded=true][aria-pressed=false],#t-pattern[aria-expanded=true][aria-pressed=false]{background:var(--hov)}
+.car{margin-left:auto;transition:transform .15s}[aria-expanded=true]>.car{transform:rotate(180deg)}
+.sub{grid-column:1/-1;display:grid;gap:6px;padding:4px 2px 2px}
+#sv{position:relative;height:150px;border-radius:10px;cursor:crosshair;touch-action:none;background:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,var(--hue))}
+#hue{position:relative;height:22px;border-radius:11px;cursor:pointer;touch-action:none;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.th{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0006,0 1px 4px #0006;pointer-events:none}
+#hue .th{top:50%}
+#sv:focus-visible,#hue:focus-visible{outline:3px solid var(--dark);outline-offset:2px}
+.prev{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:8px;font-size:14px}
+.prev i{height:44px;border-radius:10px;box-shadow:inset 0 0 0 2px #0002}
+.prev input{font:inherit;font-size:16px;width:100%;min-height:40px;border:2px solid transparent;border-radius:8px;padding:0 6px;text-align:center;background:var(--panel);color:var(--ink)}
+.prev input:focus{outline:none;border-color:var(--dark)}
+.prev input[aria-invalid=true]{border-color:#c00}
+#dl,#dl-t{padding:0 6px;gap:4px;white-space:nowrap}
 .sw i{width:20px;height:20px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 2px #0002}
 .sw[aria-pressed=true] i{box-shadow:0 0 0 2px #fff}
 #confirm{grid-template-columns:1fr 1fr;align-items:center}
@@ -54,6 +84,14 @@ label{font-size:13px;display:grid;gap:4px;opacity:.9}
     <div class="sec" role="group" aria-label="Color">
       <button id="c-1" class="sw" aria-pressed="true" title="Rosa (1)"><i style="background:#dd4a92"></i>Rosa</button>
       <button id="c-2" class="sw" aria-pressed="false" title="Verde (2)"><i style="background:#c7ff34"></i>Verde</button>
+      <button id="c-x" class="sw" aria-expanded="false" aria-controls="pick" title="Elegir cualquier color (3)" style="grid-column:1/-1"><i id="c-x-i" style="background:conic-gradient(#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)"></i>Otro color<svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="recent" class="recent" hidden></div>
+    </div>
+    <div id="pick" class="sec one" hidden>
+      <div id="sv" tabindex="0" role="slider" aria-label="Saturación y brillo"><span class="th" id="sv-th"></span></div>
+      <div id="hue" tabindex="0" role="slider" aria-label="Tono" aria-valuemin="0" aria-valuemax="360"><span class="th" id="hue-th"></span></div>
+      <label class="prev"><i id="pk-prev"></i><input id="pk-hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Código HEX" placeholder="#ff4de6"></label>
+      <button id="pk-use">Pintar con este color</button>
     </div>
     <h2>Herramientas</h2>
     <div class="sec">
@@ -61,6 +99,20 @@ label{font-size:13px;display:grid;gap:4px;opacity:.9}
       <button id="t-eraser" aria-pressed="false" title="Borrador (E)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21h13M5 15l9-9 5 5-9 9H8z"/></svg>Borrar</button>
       <button id="t-fill" aria-pressed="false" title="Rellenar (F)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l7-7 8 8-7 7z"/><path d="M20 15s2 2.5 2 4a2 2 0 01-4 0c0-1.5 2-4 2-4z"/></svg>Rellenar</button>
       <button id="t-line" aria-pressed="false" title="Línea (L)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 19L19 5"/></svg>Línea</button>
+      <button id="t-stamp" aria-pressed="false" aria-expanded="false" aria-controls="stampbox" title="Dibujos (D)" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Dibujos<svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="stampbox" class="sub" hidden>
+      <div id="stamps" class="stamps" role="group" aria-label="Dibujos"></div>
+      <label for="ssize" style="padding:0 4px 2px">Tamaño del dibujo
+        <select id="ssize"><option value="0.33">Muy pequeño (⅓)</option><option value="0.5">Pequeño (½)</option><option value="0.67">Mediano (⅔)</option><option value="1">Original</option><option value="1.5">Grande (1½)</option></select>
+      </label>
+      </div>
+      <button id="t-pattern" aria-pressed="false" aria-expanded="false" aria-controls="patbox" title="Patrones (T)" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="3" width="5" height="5"/><rect x="13" y="3" width="5" height="5"/><rect x="8" y="8" width="5" height="5"/><rect x="18" y="8" width="3" height="5"/><rect x="3" y="13" width="5" height="5"/><rect x="13" y="13" width="5" height="5"/><rect x="8" y="18" width="5" height="3"/><rect x="18" y="18" width="3" height="3"/></svg>Patrones<svg class="car" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div id="patbox" class="sub" hidden>
+        <div id="pats" class="pats" role="group" aria-label="Patrones"></div>
+        <label for="psize" style="padding:0 4px 2px">Grosor del pincel de patrón
+          <select id="psize"><option value="4">4 cuadraditos</option><option value="8">8 cuadraditos</option><option value="12">12 cuadraditos</option><option value="20">20 cuadraditos</option></select>
+        </label>
+      </div>
     </div>
     <label for="size">Grosor del pincel
       <select id="size"><option value="1">1 cuadradito</option><option value="2">2 cuadraditos</option><option value="3">3 cuadraditos</option><option value="5">5 cuadraditos</option></select>
@@ -76,24 +128,43 @@ label{font-size:13px;display:grid;gap:4px;opacity:.9}
       <button id="gridbtn" aria-pressed="true" title="Mostrar líneas (G)">Líneas</button>
       <button id="fs" title="Pantalla completa">Pantalla</button>
     </div>
-    <div class="sec one"><button id="dl" title="Guardar el dibujo como imagen PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Descargar PNG</button></div>
+    <h2>Calcar imagen</h2>
+    <div class="sec one">
+      <input type="file" id="tr-file" accept="image/*" hidden>
+      <button id="tr-up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span id="tr-up-t">Subir imagen</span></button>
+      <div id="tr-ctl" class="sub" hidden>
+        <label for="tr-op"><span class="lr"><span>Opacidad</span><span id="tr-op-v"></span></span><input type="range" id="tr-op" min="5" max="90" step="5"></label>
+        <label for="tr-sc"><span class="lr"><span>Tamaño</span><span id="tr-sc-v"></span></span><input type="range" id="tr-sc" min="20" max="300" step="5"></label>
+        <div class="sec">
+          <button id="tr-move" aria-pressed="false" title="Arrastra sobre la cuadrícula para mover la imagen">Mover</button>
+          <button id="tr-show" aria-pressed="true" title="Mostrar u ocultar la imagen">Visible</button>
+          <button id="tr-fit" title="Volver al tamaño y posición iniciales">Centrar</button>
+          <button id="tr-del" title="Quitar la imagen">Quitar</button>
+        </div>
+      </div>
+      <p class="hint" id="tr-msg" role="status" hidden></p>
+    </div>
+    <h2>Descargar PNG</h2>
+    <div class="sec"><button id="dl" title="Imagen con el fondo rosa claro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Con fondo</button><button id="dl-t" title="Solo lo pintado, con fondo transparente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Sin fondo</button></div>
     <p class="hint" id="dlmsg" role="status" hidden></p>
     <div class="sec one"><button id="clear">Limpiar todo</button></div>
     <div class="sec" id="confirm" hidden><span>¿Borrar todo el dibujo?</span><button id="yes">Sí</button><button id="no">No</button></div>
-    <p class="hint">Clic derecho borra. El dibujo se guarda solo en este navegador; descárgalo como PNG para tenerlo siempre.</p>
+    <p class="hint">Clic derecho borra. El dibujo se guarda solo en este navegador; descárgalo como PNG para tenerlo siempre. "Sin fondo" guarda solo lo pintado, sobre transparente.</p>
   </div>
 </div>
 
 <script>
 {
-const LIGHT='#e97fb1',COLORS=[null,'#dd4a92','#c7ff34'],LINE='#d9609c',CW=1920,CH=1080;
+const LIGHT='#e97fb1',COLORS=[null,'#dd4a92','#c7ff34'],CUSTOM=[],LINE='#d9609c',CW=1920,CH=1080;
 const cv=document.getElementById('cv'),ctx=cv.getContext('2d'),stage=document.getElementById('stage'),win=document.getElementById('win');
 const $=id=>document.getElementById(id);
-let px=24,W=CW/px,H=CH/px,R=H,cells=new Uint8Array(W*R),tool='pen',color=1,size=1,showGrid=true,cw=1,ch=1;
-let undo=[],redo=[],drawing=false,last=null,lineStart=null,preview=null,erasing=false,pos=null,mini=false;
-const KEY='cuadricula-rosa-1920';
+let px=24,W=CW/px,H=CH/px,R=H,cells=new Uint8Array(W*R),tool='pen',color=1,pk={h:320,s:.7,v:1},cmOpen=false,dirty=false,size=1,showGrid=true,cw=1,ch=1;
+let pat=null,patSize=8,stamp=null,sScale=.5,undo=[],redo=[],drawing=false,last=null,lineStart=null,preview=null,erasing=false,pos=null,mini=false;
+const KEY='cuadricula-rosa-1920',TKEY='cuadricula-rosa-calco';
+let tr={img:null,src:'',op:30,sc:100,dx:0,dy:0,show:true,move:false},trDrag=null;
 
-const state=()=>({color,px,rows:R,c:Array.from(cells).join(''),grid:showGrid,pos,mini});
+/* cada cuadradito guarda un número de color: 0 fondo, 1 rosa, 2 verde, 3+ colores CMYK elegidos */
+const state=()=>({patSize,sScale,color,cur:hsvHex(pk),custom:CUSTOM,px,rows:R,c:Array.from(cells,v=>String.fromCharCode(48+v)).join(''),grid:showGrid,pos,mini});
 /* las filas guardadas (R) pueden ser más que las visibles (H): el dibujo no se pierde si la ventana se achica */
 function pad(a){if(a.length>=W*R)return a;const n=new Uint8Array(W*R);n.set(a);return n}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state()))}catch(e){}}
@@ -101,9 +172,13 @@ window.claude?.hot?.snapshot?.(state);
 function load(d){
   if(!d||!d.px||CW%d.px||!d.c)return false;
   const rows=d.rows||CH/d.px;if(d.c.length!==(CW/d.px)*rows)return false;
-  px=d.px;W=CW/px;R=rows;cells=Uint8Array.from(d.c,c=>c==='2'?2:c==='1'?1:0);
+  px=d.px;W=CW/px;R=rows;if(Array.isArray(d.custom))for(const k of d.custom){const h=Array.isArray(k)&&k.length===4?cmykHex(k.map(n=>Math.max(0,Math.min(100,+n||0)))):parseHex(k);if(h){CUSTOM.push(h);COLORS.push(h)}}
+  {const h=parseHex(d.cur);if(h)pk=hexHsv(h)}
+  cells=Uint8Array.from(d.c,c=>{const v=c.charCodeAt(0)-48;return v>0&&v<COLORS.length?v:0});
   if(typeof d.grid==='boolean')showGrid=d.grid;
-  if(d.color===1||d.color===2)color=d.color;pos=d.pos||null;mini=!!d.mini;return true;
+  if([.33,.5,.67,1,1.5].includes(d.sScale))sScale=d.sScale;
+  if([4,8,12,20].includes(d.patSize))patSize=d.patSize;
+  if(Number.isInteger(d.color)&&d.color>0&&d.color<COLORS.length)color=d.color;pos=d.pos||null;mini=!!d.mini;return true;
 }
 
 function fit(){
@@ -120,16 +195,25 @@ function fit(){
 function draw(){
   const VW=W*cw,VH=H*ch;
   ctx.fillStyle=LIGHT;ctx.fillRect(0,0,VW,VH);
-  const pv=tool==='line'&&!erasing?color:0;
+  const pv=tool==='line'&&!erasing?color:0,lp=tool==='line'&&preview;
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
-    const i=y*W+x,v=preview&&preview.has(i)?pv:cells[i];
+    const i=y*W+x,v=lp&&preview.has(i)?pv:cells[i];
     if(v){ctx.fillStyle=COLORS[v];ctx.fillRect(Math.floor(x*cw),Math.floor(y*ch),Math.ceil((x+1)*cw)-Math.floor(x*cw),Math.ceil((y+1)*ch)-Math.floor(y*ch))}
+  }
+  if(tr.img&&tr.show){/* imagen para calcar: encima, transparente, no se guarda en el PNG */
+    const iw=tr.img.naturalWidth,ih=tr.img.naturalHeight,k=Math.min(VW/iw,VH/ih)*tr.sc/100,w=iw*k,h=ih*k;
+    ctx.globalAlpha=tr.op/100;ctx.drawImage(tr.img,(VW-w)/2+tr.dx*VW,(VH-h)/2+tr.dy*VH,w,h);ctx.globalAlpha=1;
   }
   if(showGrid&&cw>=4){
     ctx.strokeStyle=LINE;ctx.lineWidth=1;ctx.globalAlpha=.6;ctx.beginPath();
     for(let x=1;x<W;x++){const X=Math.floor(x*cw)+.5;ctx.moveTo(X,0);ctx.lineTo(X,VH)}
     for(let y=1;y<H;y++){const Y=Math.floor(y*ch)+.5;ctx.moveTo(0,Y);ctx.lineTo(VW,Y)}
     ctx.stroke();ctx.globalAlpha=1;
+  }
+  if(tool==='stamp'&&preview){/* vista previa del dibujo bajo el cursor */
+    ctx.globalAlpha=.75;ctx.fillStyle=COLORS[color];
+    for(const i of preview){const x=i%W,y=(i/W)|0;ctx.fillRect(Math.floor(x*cw),Math.floor(y*ch),Math.ceil((x+1)*cw)-Math.floor(x*cw),Math.ceil((y+1)*ch)-Math.floor(y*ch))}
+    ctx.globalAlpha=1;
   }
 }
 function snapshot(){undo.push(cells.slice());if(undo.length>100)undo.shift();redo=[];ui()}
@@ -138,20 +222,43 @@ function cellAt(e){
   const r=cv.getBoundingClientRect();
   return[Math.floor((e.clientX-r.left)/cw),Math.floor((e.clientY-r.top)/ch)];
 }
-function stampSet(x,y,set){
+function stampSet(x,y,set,size){
   const o=Math.floor((size-1)/2);
   for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++){
     const cx=x-o+dx,cy=y-o+dy;
     if(cx>=0&&cy>=0&&cx<W&&cy<H)set.add(cy*W+cx);
   }
 }
-function lineCells(a,b){
+function lineCells(a,b,sz=size){
   const s=new Set();let[x0,y0]=a;const[x1,y1]=b;
   const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let err=dx+dy;
-  for(;;){stampSet(x0,y0,s);if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}}
+  for(;;){stampSet(x0,y0,s,sz);if(x0===x1&&y0===y1)break;const e2=2*err;if(e2>=dy){err+=dy;x0+=sx}if(e2<=dx){err+=dx;y0+=sy}}
   return s;
 }
 function apply(set,val){for(const i of set)cells[i]=val}
+
+/* patrones: mosaico de 10 × 10 alineado a la cuadrícula, siempre en el rosa principal */
+const patOn=(x,y)=>PATTERNS[pat][y%10][x%10]==='#';
+function patBrush(set){for(const i of set){if(erasing)cells[i]=0;else if(patOn(i%W,(i/W)|0))cells[i]=color}}
+
+/* dibujos: se escalan (cuenta como pintada la celda si su parte del original está pintada en un 30 % o más) */
+const scaledCache={};
+function scaled(st,k){
+  const key=st.id+'@'+k;if(scaledCache[key])return scaledCache[key];
+  const sh=st.rows.length,sw=st.rows[0].length,w=Math.max(1,Math.round(sw*k)),h=Math.max(1,Math.round(sh*k)),out=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+    const x0=x*sw/w,x1=(x+1)*sw/w,y0=y*sh/h,y1=(y+1)*sh/h;let on=0,tot=0;
+    for(let yy=Math.floor(y0);yy<Math.ceil(y1);yy++)for(let xx=Math.floor(x0);xx<Math.ceil(x1);xx++){
+      const a=(Math.min(xx+1,x1)-Math.max(xx,x0))*(Math.min(yy+1,y1)-Math.max(yy,y0));tot+=a;if(st.rows[yy][xx]==='#')on+=a}
+    if(on/tot>=.3)out.push([x,y]);
+  }
+  return scaledCache[key]={w,h,pts:out};
+}
+function stampCells([cx,cy]){
+  const sc=scaled(stamp,sScale),s=new Set(),ox=cx-Math.floor(sc.w/2),oy=cy-Math.floor(sc.h/2);
+  for(const[x,y]of sc.pts){const X=ox+x,Y=oy+y;if(X>=0&&Y>=0&&X<W&&Y<H)s.add(Y*W+X)}
+  return s;
+}
 function fill(x,y){
   if(x<0||y<0||x>=W||y>=H)return;
   const target=cells[y*W+x],val=erasing?0:color;if(target===val)return;
@@ -164,21 +271,30 @@ stage.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault();cv.setPointerCapture(e.pointerId);
   erasing=tool==='eraser'||e.button===2;
+  if(tr.img&&tr.move){trDrag={x:e.clientX,y:e.clientY,dx:tr.dx,dy:tr.dy};return}
+  if(cmOpen&&dirty)usePicker();
   const p=cellAt(e);snapshot();drawing=true;
+  if(tool==='stamp'){apply(stampCells(p),erasing?0:color);drawing=false;preview=stampCells(p);draw();save();return}
   if(tool==='fill'){fill(...p);drawing=false;draw();save();return}
+  if(tool==='pattern'){last=p;patBrush(lineCells(p,p,patSize));draw();return}
   if(tool==='line'){lineStart=p;preview=lineCells(p,p);draw();return}
   last=p;apply(lineCells(p,p),erasing?0:color);draw();
 });
 cv.addEventListener('pointermove',e=>{
+  if(trDrag){const r=cv.getBoundingClientRect();tr.dx=trDrag.dx+(e.clientX-trDrag.x)/r.width;tr.dy=trDrag.dy+(e.clientY-trDrag.y)/r.height;draw();return}
+  if(tool==='stamp'&&!drawing){preview=stampCells(cellAt(e));draw();return}
   if(!drawing)return;const p=cellAt(e);
   if(tool==='line'){preview=lineCells(lineStart,p);draw();return}
+  if(tool==='pattern'){patBrush(lineCells(last,p,patSize));last=p;draw();return}
   apply(lineCells(last,p),erasing?0:color);last=p;draw();
 });
 function end(){
+  if(trDrag){trDrag=null;trSave();return}
   if(!drawing)return;drawing=false;
   if(tool==='line'&&preview){apply(preview,erasing?0:color);preview=null}
   draw();save();
 }
+cv.addEventListener('pointerleave',()=>{if(tool==='stamp'&&preview){preview=null;draw()}});
 cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);
 
 /* ventana del menú: mover y plegar */
@@ -199,21 +315,140 @@ function setMini(m){mini=m;win.classList.toggle('min',m);$('min').setAttribute('
   $('min').innerHTML=m?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 12h12"/></svg>'}
 $('min').onclick=()=>{setMini(!mini);placeWin();save()};
 
-function setColor(c){color=c;for(const k of[1,2])$('c-'+k).setAttribute('aria-pressed',k===c);if(tool==='eraser')setTool('pen');save()}
+/* colores: conversiones */
+function cmykHex([c,m,y,k]){
+  const f=v=>Math.round(255*(1-v/100)*(1-k/100)).toString(16).padStart(2,'0');
+  return '#'+f(c)+f(m)+f(y);
+}
+function parseHex(t){
+  if(typeof t!=='string')return null;
+  let h=t.trim().replace(/^#/,'').toLowerCase();
+  if(/^[0-9a-f]{3}$/.test(h))h=h.replace(/./g,'$&$&');
+  return /^[0-9a-f]{6}$/.test(h)?'#'+h:null;
+}
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const rgbHex=a=>'#'+a.map(n=>Math.round(n).toString(16).padStart(2,'0')).join('');
+function hsvRgb({h,s,v}){const f=n=>{const k=(n+h/60)%6;return 255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))};return[f(5),f(3),f(1)]}
+const hsvHex=o=>rgbHex(hsvRgb(o));
+function hexHsv(hx){
+  const[r,g,b]=hexRgb(hx).map(n=>n/255),mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);
+  let h=0;if(d)h=mx===r?((g-b)/d+6)%6:mx===g?(b-r)/d+2:(r-g)/d+4;
+  return{h:h*60,s:mx?d/mx:0,v:mx};
+}
+function marks(){
+  for(const k of[1,2])$('c-'+k).setAttribute('aria-pressed',k===color);
+  $('c-x').setAttribute('aria-expanded',cmOpen);$('pick').hidden=!cmOpen;
+  const r=$('recent');r.hidden=!CUSTOM.length;
+  r.innerHTML=CUSTOM.map((h,i)=>`<button data-i="${i+3}" aria-pressed="${color===i+3}" title="${h}" aria-label="Color ${h}" style="background:${h}"></button>`).join('');
+}
+function setColor(c){color=c;if(tool==='eraser')setTool('pen');marks();thumbs();draw();save()}
 for(const k of[1,2])$('c-'+k).onclick=()=>setColor(k);
-function setTool(t){tool=t;for(const k of['pen','eraser','fill','line'])$('t-'+k).setAttribute('aria-pressed',k===t)}
+$('recent').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;pk=hexHsv(COLORS[i]);dirty=false;pkShow();setColor(i)};
+$('c-x').onclick=()=>{cmOpen=!cmOpen;marks();pkShow();save()};
+
+/* selector de color: cuadro, barra de tono, HEX y RGB */
+function pkShow(skip){
+  const hx=hsvHex(pk);
+  $('pick').style.setProperty('--hue',`hsl(${pk.h} 100% 50%)`);
+  $('sv-th').style.left=pk.s*100+'%';$('sv-th').style.top=(1-pk.v)*100+'%';$('sv-th').style.background=hx;
+  $('hue-th').style.left=pk.h/360*100+'%';$('hue-th').style.background=`hsl(${pk.h} 100% 50%)`;
+  $('hue').setAttribute('aria-valuenow',Math.round(pk.h));
+  $('pk-prev').style.background=hx;
+  if(skip!=='hex'){$('pk-hex').value=hx;$('pk-hex').removeAttribute('aria-invalid')}
+}
+function changed(skip){dirty=true;pkShow(skip);save()}
+function dragOn(el,fn){
+  let on=false;const go=e=>{const r=el.getBoundingClientRect();fn(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),Math.max(0,Math.min(1,(e.clientY-r.top)/r.height)))};
+  el.addEventListener('pointerdown',e=>{on=true;el.setPointerCapture(e.pointerId);el.focus();go(e)});
+  el.addEventListener('pointermove',e=>on&&go(e));
+  el.addEventListener('pointerup',()=>on=false);el.addEventListener('pointercancel',()=>on=false);
+}
+dragOn($('sv'),(x,y)=>{pk.s=x;pk.v=1-y;changed()});
+dragOn($('hue'),x=>{pk.h=Math.min(359.9,x*360);changed()});
+$('sv').addEventListener('keydown',e=>{const d={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,.02],ArrowDown:[0,-.02]}[e.key];if(!d)return;e.preventDefault();pk.s=Math.max(0,Math.min(1,pk.s+d[0]));pk.v=Math.max(0,Math.min(1,pk.v+d[1]));changed()});
+$('hue').addEventListener('keydown',e=>{const d={ArrowLeft:-3,ArrowDown:-3,ArrowRight:3,ArrowUp:3}[e.key];if(!d)return;e.preventDefault();pk.h=(pk.h+d+360)%360;changed()});
+$('pk-hex').addEventListener('input',e=>{const h=parseHex(e.target.value);e.target.setAttribute('aria-invalid',!h);if(h){pk=hexHsv(h);changed('hex')}});
+$('pk-hex').addEventListener('blur',()=>pkShow());
+$('pk-hex').addEventListener('keydown',e=>{if(e.key==='Enter'){const h=parseHex(e.target.value);if(h){pk=hexHsv(h);usePicker()}}});
+function usePicker(){
+  const hx=hsvHex(pk);dirty=false;pkShow();
+  let i=CUSTOM.indexOf(hx);
+  if(i<0&&COLORS.length>=250){/* límite de colores guardados: usa el más parecido */
+    const t=hexRgb(hx),dist=h=>hexRgb(h).reduce((a,n,k)=>a+(n-t[k])**2,0);
+    i=CUSTOM.reduce((best,h,k)=>dist(h)<dist(CUSTOM[best])?k:best,0)}
+  if(i<0){CUSTOM.push(hx);COLORS.push(hx);i=CUSTOM.length-1}
+  setColor(i+3);
+}
+$('pk-use').onclick=usePicker;
+function setTool(t){tool=t;preview=null;for(const k of['pen','eraser','fill','line'])$('t-'+k).setAttribute('aria-pressed',k===t);
+  if(t!=='stamp')stamp=null;
+  for(const b of $('stamps').children)b.setAttribute('aria-pressed',!!stamp&&b.dataset.id===stamp.id);
+  $('t-stamp').setAttribute('aria-pressed',t==='stamp');
+  if(t!=='pattern')pat=null;
+  for(const b of $('pats').children)b.setAttribute('aria-pressed',pat!==null&&+b.dataset.i===pat);
+  $('t-pattern').setAttribute('aria-pressed',t==='pattern');
+  draw()}
+const STAMPS=[
+  {id:"osito",name:"Osito",rows:["......................................###............", "....................................#######..........", "..................................###.....##.........", ".................................##........##........", "................................##..........##.......", "..........########.............##............#.......", "........###......##............#.....##......##......", "........#.........#........####....######....##......", ".......##.............######..######....##...##......", "......##...######..####..........##.....##...#.......", ".....##...##......##..............#.....##...#.......", ".....##...##.....##...............##...##...##.......", ".....##...##....##.................#.###...##........", ".....##...###..##..................##.....##.........", ".....##....##.##....................#...###..........", ".....##......##.............##......#..##............", ".....####....#.....##......####.....#................", "......#####.##...####......#####....#................", ".........#..#....###..........##....#................", "...........##...####...####.........#................", "...........#.....#....######........#................", "...........#.........#######.......##..........###...", "...........#.........######........#........####.##..", "...........#..........####.........#......###.....##.", "...........#......#...............##.....##.......##.", "...........##.....##..##..##......#.....##........##.", "............#.....##########.....##...###.........##.", "............###....########.....##...##...........##.", "..............##..............###....#............##.", "...............##............##...####............##.", "................####.......###.....###...........##..", "....########....#..############......##..........##..", "..###......#######...........####.....##........##...", "..#...........##..............#####....##......##....", ".##...........##...##...........####....#.....##.....", ".#............#...##.............####...##...##......", ".#............#...#................###...#...#.......", "##...........##...#.................##...#...........", "##...........#....#.................##...##..........", "##..........##...##..................#....#..........", ".##.........##...#...................##...#..........", ".####.......##...#...................##...#..........", "..############...#...................##...#..........", "....##########...#...................##..##..........", "............##...##..................#...##..........", "............###..##.................##...##..........", "............###...#.................#....#.##........", ".............##...#................##...######.......", ".............###..###..............#....##...###.....", "..............##...###...........###...##......##....", "..............###...###.........##.....##.......##...", "............######...######....##.....##........##...", "..........###....##....#########....###.........###..", "..........#.......###.............####..........###..", ".........##........####.........#####...........###..", ".........#...........#############.............####..", ".........#............#............#...........###...", ".........#............#............###.........###...", ".........#...........##.............####.......##....", ".........##..........#...............####.....##.....", "..........###.......##.................########......", "............###...###...................#####........", "..............#####.................................."]},
+  {id:"flor",name:"Flor",rows:["............................########....................", "..........................###########...................", "..........................####...####.........#####.....", "..........................##.......###......########....", ".........................##........###.....####..####...", ".........................##.........##....####....####..", ".........................##.........##...###........##..", ".........................##.........##..###..........##.", ".........................##.........##..##...........##.", ".........................###.........#.###...........##.", ".........................###.........#.##............##.", "..........................###........####............##.", "...........................##........###............###.", "...........................###.......###...........####.", "............................##.......##............###..", "....................######...##......##...........###...", ".................####....####.##.....#...........###....", "...............###..........#####....#..........###.....", "..............##................#....#........####......", ".............##.............................####........", "............##............................#####.........", "............##..........................####............", "............##..........................................", "............###.................##......................", ".............##...............###..###############......", ".............###............####..###...........###.....", "..............####........#####.#####............####...", "................#################..##.............####..", "...........###...###########........##.............####.", "..........##.#..........####........###.............###.", ".........##..##........#####........####............####", "........##....#.......#####.........####.............###", "........##....##.....######..........#####............##", ".......##.....##....###.##...........######...........##", ".......##.....##...###..##...........##.####..........##", ".......##.....##..###...##..........###..####........###", ".......##.....##.###....##..........###...####.......###", ".......##....######.....###........###.....####.....###.", ".......###...####........###.......###......##########..", "........##...###.........###......###........########...", "........#######...........###....###....................", ".........#####.............########.....................", ".........####...............######......................", "........####............................................", ".......####.............................................", "......####..............................................", ".....####...............................................", "...#####................................................", "..####..................................................", ".####...................................................", ".###....................................................", ".##.....................................................", ".#......................................................"]},
+  {id:"casa",name:"Casa",rows:["..................#.............", ".................###............", "................##.##...........", "...............##...#...........", "..............##....##..........", ".............##......#..........", "............##.......##.........", "............#.........#.........", "...........##.........##........", "..........##...........#........", ".........##............##.......", "........##..............##......", "........#................#......", ".......##................##.....", "......##..................#.....", "......#...................##....", ".....##....................##...", ".....#......................#...", "....##......................##..", "..###........................##.", "..##############################", "...#..........................#.", "...#..........................#.", "...#..........................#.", "...#..##.............#######..#.", "...#..#######........#..#..#..#.", "...#..#..#..#........#..#..#..#.", "...#..#######........#######..#.", "...#..#..#.#..........#.#..#..#.", "...#..#..#.#..........#.####..#.", "...#..######..........####....#.", "...#..........................#.", "...#..........................#.", "...#..........................#.", "...#...........######.........#.", "..##...........#....#.........#.", "..#............#....#.........#.", "..#............#....#.........#.", "..#............#....#.........#.", "..#............#..###.........#.", "..#...........##...##.........#.", "..#...........#.....#.........#.", "..#...........#.....##........#.", "..#...........#......#........#.", "..#...........#......#........#.", ".###############################", ".##...........................##"]},
+  {id:"nube",name:"Nube",rows:["............#.....................................#..", "....#........................##...........#..........", "....#.....................................#..........", "..####...............................................", ".######................#####.........................", "...##........#######..###..##.....###................", "...##.......##...########.####....#.##...............", "....#......####...#####.....##...######.....#........", "....#...#..####.########.##############..............", "...........#######################.#####.............", "...#.......###.###..###.##..##.###..#####............", "...........######.....###....##.###..##.#......##....", "..#.....#########.....###....#########.##............", "......###########......##....####..######............", ".....#######..#.#......##....###...######............", "....########..###............##....#########.##......", "....##.####..................##....######......#.....", "....###.##.........................#####.......##....", "....#.#.##.........................######....####....", "....#######.............................###...####...", ".#...###..#####..........................###..####...", ".......#######............................##.#####...", "........######........#..........###.......#....#....", "........######.......##..........#######...#...##....", ".........##.##.....#####.##.....#####.##..##...#.....", ".........#########################..########.###....#", "....#.....######################...############......", "....###....#######.#.##########...###.............#..", "..######....###..#####.##.....#####...............#..", "....##........#######......#######.......#.......##..", "....#.....#......................................###.", "............#..................................######", "...........................#....................####.", "...........................#......................#..", "..................................................#..", "..................................................#.."]},
+  {id:"estrellas",name:"Estrellas",rows:["....................#.....#..", "....................#....##..", "....................##..##...", "....................##.###...", "...................######....", "...................######....", "...................######....", "..................#######....", "................#########....", "...............##########....", ".............#############...", "...................####..##..", "....................##.......", "....................##.......", "....................##.......", "....................##.......", "..............#.....#......#.", "..............##....#.....##.", "..............##.........###.", "..............###.......####.", "..............###.....#####..", "..............####...######..", "..............####..#######..", "..............############...", "..............############...", "..............###########....", "..............###########....", "..............##########.....", ".............###########.....", "...........#############.....", "..........#############......", ".........##############......", ".......################......", "......##################.....", "....####################.....", "...######################....", ".########################....", "##########################...", "##########################...", "...........################..", ".............#######....###..", ".............#######.........", ".............######..........", ".............#####...........", ".............#####...........", ".............####............", ".............####............", ".............####............", ".............####............", ".............####............", ".............###.............", ".............###.............", ".............##..............", ".............##..............", ".............#..............."]},
+  {id:"pajaro",name:"P\u00e1jaro",rows:["...........................................######..", "....................................########.###...", "..................................###.......###....", ".................................##........##......", "...............................###........##.......", "..............................##.........##........", "............................###.........##.........", "...........................##...........##.........", "..........................##............#..........", "..######.................##...........###..........", "######.###..............##.........####.###........", "##.......###...........##.........##......##.......", "###........###........##.........##.....##.####....", "..##.........####...##############......##..######.", "...###..........#####.......................######.", "....###............###......................#####..", "......###............###....................##.....", "........###............#######.............##......", ".........##..................##...........##.......", "........##............................#####........", "......###.#..#........................#............", ".....##..##..#...##..................##............", "...###.###..##..##...................#.............", "...##...######..##..................##.............", "....###..##..#######.#.........##..##..............", "......##.....##...##.#.###...###...#...............", ".......########...############....##...............", "..............####..###..##......##................", ".................###...#.......###.................", "................########..######...................", "........#...#####.#####.....###....................", "........#####.....###.#######......................", "........############...............................", ".........#########.................................", ".........####.####.................................", ".........#.##..###................................."]},
+  {id:"caritas",name:"Caritas",rows:["..........######..............................", "......#..##....##.............................", "....####........###...........................", "...##.............#...........................", "...#........#.....##..........................", "..##.......##......##.........................", ".##...#....###......#.........................", ".#....##...###......#.........................", "##....##...###......##........................", "#.....##....#........#........................", "#......#............##........................", "#...................#.........................", "#..............#....#.........................", "##.............##..##.........................", ".#....#.......##...#..........................", ".##..##......##...##..........................", "..#..####...##....#...........................", "..##....#####....##...........................", "...##...........##............................", "....###.......###.............................", "......####..###...............................", ".........####.................................", "..............................................", "..............................................", "...............................########.......", ".............................###......##......", "............................##.........##.....", "...........................##...........##....", "..........................##.....#.......#....", ".........................##.....##.......##...", ".........................#.....###........##..", "........................##....###....##....#..", "........................#.....###...####...##.", "........................#......#....####...##.", "........................#..........####....##.", ".......................##..........###.....##.", ".......................#...#........##.....##.", ".......................##.##...............##.", "........................#..##.............###.", "........................#...#.............##..", "........................##..##...........###..", ".........................#...##....#.....##...", ".........................##...###..##...###...", "..........................##....#####..###....", "........#######............##.......#.###.....", "......###.....###...........###......###......", ".....##.........##............####..###.......", "....##...........##..............####.........", "...##.............##..........................", "..##.........#.....#..........................", ".##....#....###....##.........................", ".#....###...###.....#.........................", ".#....###...###.....#.........................", ".#....###...###.....##........................", "##....###...###......#........................", "#......#.....#.......#........................", "#....................#........................", "#....................#........................", "#...................##........................", "##...............#..#.........................", ".#....#........###..#.........................", ".#..###.........#..##.........................", ".#....##.......##..##.........................", ".##....#########..###.........................", "..##.............###..........................", "..###...........###...........................", "...###.........###............................", "....####....#####.............................", ".....##########...............................", ".......#######................................"]},
+  {id:"caritas-2",name:"Caritas 2",rows:["......######.....................................", ".....###...###...................................", "...###.......##..................................", "..###.........##.................................", "..###..........##................................", "..##..##....##..#................................", "..##.####..###..##...............................", "..##.####..###..##...............................", "..#..####..###.###...............................", "..#..####..###.###...............................", "..#...###..###.###...............................", "..##..####..##.####..............................", "...##..####.##..###..............................", "....#..####.###.###..............................", "....#..####.###..##..............................", "....#..####.###...#..............................", "....#..####..##...##.............................", "...##..###...#.....#...................######....", "...#....#..........##................###....##...", "...#...............##...............##.......##..", "...#...#............#.............###.........##.", "...#..##............#.............#............#.", "...#.###.......#...##............##............##", "...##..##.....###..##............##...##.......##", "....#...###..##....#............###...###......#.", "....#.....####....##............###..####...#..#.", "....##..........###.............###..####..###.#.", ".....####.....###................##..####..###.##", "........#######...................#..####..###..#", "..................................#..####..###..#", ".................................##..####..###..#", "................................##..####...###.##", "..............................###..#####..###.##.", ".............................##...#####...###.#..", ".............................#...#####...###.##..", ".............................#...#####..###..#...", ".............................#...####..####.##...", ".............................##..####..####.##...", "..............................#..####.####..##...", "..............................##..##..###...##...", "..............................#..#...........#...", ".............................##.##...........#...", ".........####..............###.##......####..#...", ".......###..######........##...#.......####..##..", "......##.........##.......#...##.........#....#..", ".....##...###.....##......#...#.........##...##..", ".....#...#####.....##.....#...#........##....#...", ".....#...######.....#.....#...#........#....##...", ".....#...#####...#..#.....##..#.......##....#....", ".....#...####...###.#......##.##.....##....##....", ".....#...###...####.#.......##########...###.....", "....##..####...####.#.........###.....####.......", "...##..#####..####.##...........#######..........", "..##...####..####.##.............................", "..#.....##..#####.#..............................", "..#.........#######..............................", ".##..###.....###.##..............................", ".#.###.......##..##..............................", ".#...#...........##..............................", ".#...##..........##..............................", ".##...##......#...#..............................", "..##...##....###..#..............................", "...###..######...##..............................", ".....###........##...............................", ".......##......##................................", "........########................................."]}
+];
+$('stamps').innerHTML=STAMPS.map(st=>`<button data-id="${st.id}" aria-pressed="false" title="${st.name}"><canvas width="${st.rows[0].length}" height="${st.rows.length}"></canvas>${st.name}</button>`).join('');
+for(const b of $('stamps').children){
+  const st=STAMPS.find(s=>s.id===b.dataset.id);
+  b.onclick=()=>{if(stamp===st){setTool('pen');return}stamp=st;setTool('stamp')};
+}
+const PATTERNS=[
+  ["#..#..#..#", "..........", "..#..#..#.", "#..#..#..#", "...##.##..", "..#..#..#.", "#..#..#..#", "...##.##..", "..#..#..#.", "#..#..#..#"],
+  ["###..#.###", "..#.###..#", ".###..#.##", "#..#.###..", "#.###..#.#", ".#..#.###.", "##.###..#.", "..#..#.###", ".##.###..#", "#..#..#.##"],
+  ["#.#.#.#.#.", ".#...#...#", "#.#.#.#.#.", "...#...#..", "#.#.#.#.#.", ".#...#...#", "#.#.#.#.#.", "...#...#..", "#.#.#.#.#.", ".#...#...#"],
+  ["#..#..#..#", ".##.##.##.", "..........", "#..#..#..#", ".##.##.##.", "..........", "#..#..#..#", ".##.##.##.", "..........", "#..#..#..#"],
+  ["#.#.#.#.#.", ".#.#.#.#.#", "#.#.#.#.#.", ".#.#.#.#.#", "#.#.#.#.#.", ".#.#.#.#.#", "#.#.#.#.#.", ".#.#.#.#.#", "#.#.#.#.#.", ".#.#.#.#.#"],
+  ["#..#..#..#", "..........", "..#..#..#.", "..........", ".#..#..#..", "..........", "#..#..#..#", "..........", "..#..#..#.", ".........."],
+  ["#.#.##.#.#", ".#.#..#.#.", "#.#.##.#.#", ".#.#..#.#.", "#.#.##.#.#", "#.#.##.#.#", ".#.#..#.#.", "#.#.##.#.#", ".#.#..#.#.", "#.#.##.#.#"],
+  ["#....#....", "...#....#.", ".#....#...", "...#....#.", "#....#....", "...#....#.", ".#....#...", "...#....#.", "#....#....", "...#....#."],
+  ["#...#...#.", ".#...#...#", "..#...#...", "..........", "#...#...#.", ".#...#...#", "..#...#...", "..........", "#...#...#.", ".#...#...#"],
+  ["#..#..#...", ".#......#.", "..#..#....", "#..#.....#", "....#..#..", "..#..#....", "#.....#..#", "....#..#..", ".#......#.", "...#..#..#"],
+  [".#......#.", "#.#.##.#.#", ".#......#.", "....##....", ".#.#..#.#.", ".#.#..#.#.", "....##....", ".#......#.", "#.#.##.#.#", ".#......#."],
+  ["###.###.##", ".#.#.#.#.#", "#.###.###.", ".#.#.#.#.#", "#.#.###.##", ".###.#.#.#", "#.#.#.###.", ".#.###.#.#", "#.#.#.#.##", ".###.###.#"],
+  [".###..##..", "#..#######", ".#####..##", "###..####.", "..#####..#", "#####..###", "##..####..", ".#####..##", "####..####", "#..####..#"]
+];
+$('pats').innerHTML=PATTERNS.map((_,i)=>`<button data-i="${i}" aria-pressed="false" title="Patrón ${i+1}" aria-label="Patrón ${i+1}"><canvas width="10" height="10"></canvas></button>`).join('');
+for(const b of $('pats').children){
+  const i=+b.dataset.i;
+  b.onclick=()=>{if(pat===i){setTool('pen');return}pat=i;setTool('pattern')};
+}
+/* miniaturas de dibujos y patrones en el color elegido */
+function thumbs(){
+  for(const b of $('stamps').children){const st=STAMPS.find(s=>s.id===b.dataset.id),c=b.firstChild,g=c.getContext('2d');
+    g.clearRect(0,0,c.width,c.height);g.fillStyle=COLORS[color];st.rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(r[x]==='#')g.fillRect(x,y,1,1)})}
+  for(const b of $('pats').children){const i=+b.dataset.i,g=b.firstChild.getContext('2d');
+    g.fillStyle=LIGHT;g.fillRect(0,0,10,10);g.fillStyle=COLORS[color];for(let y=0;y<10;y++)for(let x=0;x<10;x++)if(PATTERNS[i][y][x]==='#')g.fillRect(x,y,1,1)}
+}
+function patOpen(o){$('patbox').hidden=!o;$('t-pattern').setAttribute('aria-expanded',o)}
+$('t-pattern').onclick=()=>{const o=$('patbox').hidden;patOpen(o);if(!o&&tool==='pattern')setTool('pen')};
+$('psize').onchange=e=>{patSize=+e.target.value;save()};
+function stampOpen(o){$('stampbox').hidden=!o;$('t-stamp').setAttribute('aria-expanded',o)}
+$('t-stamp').onclick=()=>{const o=$('stampbox').hidden;stampOpen(o);if(!o&&tool==='stamp')setTool('pen')};
+$('ssize').value=String(sScale);
+$('ssize').onchange=e=>{sScale=+e.target.value;save()};
 for(const k of['pen','eraser','fill','line'])$('t-'+k).onclick=()=>setTool(k);
 $('size').onchange=e=>size=+e.target.value;
 $('undo').onclick=()=>{if(!undo.length)return;redo.push(cells.slice());cells=pad(undo.pop());draw();save();ui()};
 $('redo').onclick=()=>{if(!redo.length)return;undo.push(cells.slice());cells=pad(redo.pop());draw();save();ui()};
 $('gridbtn').onclick=()=>{showGrid=!showGrid;$('gridbtn').setAttribute('aria-pressed',showGrid);draw();save()};
 /* descargar: imagen de 1920 px de ancho, con las líneas si están visibles */
-function renderPNG(){
+function renderPNG(bg){
   const c=document.createElement('canvas'),g=c.getContext('2d');
   c.width=W*px;c.height=H*px;
-  g.fillStyle=LIGHT;g.fillRect(0,0,c.width,c.height);
+  if(bg){g.fillStyle=LIGHT;g.fillRect(0,0,c.width,c.height)}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=cells[y*W+x];if(v){g.fillStyle=COLORS[v];g.fillRect(x*px,y*px,px,px)}}
-  if(showGrid){g.strokeStyle=LINE;g.globalAlpha=.6;g.lineWidth=1;g.beginPath();
+  if(bg&&showGrid){g.strokeStyle=LINE;g.globalAlpha=.6;g.lineWidth=1;g.beginPath();
     for(let x=1;x<W;x++){g.moveTo(x*px+.5,0);g.lineTo(x*px+.5,c.height)}
     for(let y=1;y<H;y++){g.moveTo(0,y*px+.5);g.lineTo(c.width,y*px+.5)}
     g.stroke()}
@@ -221,9 +456,9 @@ function renderPNG(){
 }
 function dlMsg(t){const m=$('dlmsg');m.textContent=t;m.hidden=!t}
 const dlP=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
-$('dl').onclick=async()=>{
+async function download(bg){
   dlMsg('');
-  const blob=await renderPNG(),d=new Date(),name='cuadricula-rosa-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.png';
+  const blob=await renderPNG(bg),d=new Date(),name='cuadricula-rosa-'+(bg?'':'sin-fondo-')+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.png';
   const downloads=window.claude?.use?await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),3000))]):null;
   if(downloads){
     try{await downloads.save({filename:name,data:blob});dlMsg('Imagen guardada.')}
@@ -233,7 +468,9 @@ $('dl').onclick=async()=>{
   /* fuera de Claude (por ejemplo, abriendo el archivo directamente) */
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(a.href),5000);
-};
+}
+$('dl').onclick=()=>download(true);
+$('dl-t').onclick=()=>download(false);
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('fs').disabled=true;$('fs').title='Tu navegador no permite pantalla completa aquí'}};
 $('clear').onclick=()=>{$('confirm').hidden=false};
 $('no').onclick=()=>{$('confirm').hidden=true};
@@ -247,22 +484,59 @@ $('cell').onchange=e=>{
   px=np;W=nw;R=nr;cells=n;undo=[];redo=[];ui();fit();save();
 };
 addEventListener('keydown',e=>{
-  if(e.target.tagName==='SELECT')return;
+  if(e.target.tagName==='SELECT'||e.target.tagName==='INPUT')return;
   const k=e.key.toLowerCase(),m={p:'pen',b:'pen',e:'eraser',f:'fill',l:'line'};
   if((e.ctrlKey||e.metaKey)&&k==='z'){e.preventDefault();(e.shiftKey?$('redo'):$('undo')).click();return}
   if((e.ctrlKey||e.metaKey)&&k==='y'){e.preventDefault();$('redo').click();return}
   if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(m[k])setTool(m[k]);
+  if(k==='escape'&&tool==='stamp')setTool('pen');
+  if(k==='d')$('t-stamp').click();
+  if(k==='t')$('t-pattern').click();
+  if(k==='escape'&&tool==='pattern')setTool('pen');
   if(k==='1'||k==='2')setColor(+k);
+  if(k==='3')$('c-x').click();
   if(k==='g')$('gridbtn').click();
   if(k==='m')$('min').click();
 });
 addEventListener('resize',placeWin);
 
+/* calcar: subir una imagen y verla encima con poca opacidad */
+function trSave(){try{const{src,op,sc,dx,dy,show}=tr;localStorage.setItem(TKEY,JSON.stringify({src,op,sc,dx,dy,show}))}catch(e){trMsg('La imagen es muy grande para recordarla al recargar, pero puedes usarla ahora.')}}
+function trMsg(t){$('tr-msg').textContent=t;$('tr-msg').hidden=!t}
+function trUI(){
+  $('tr-ctl').hidden=!tr.img;$('tr-up-t').textContent=tr.img?'Cambiar imagen':'Subir imagen';
+  $('tr-op').value=tr.op;$('tr-op-v').textContent=tr.op+' %';$('tr-sc').value=tr.sc;$('tr-sc-v').textContent=tr.sc+' %';
+  $('tr-move').setAttribute('aria-pressed',tr.move);$('tr-show').setAttribute('aria-pressed',tr.show);$('tr-show').textContent=tr.show?'Visible':'Oculta';
+  document.body.classList.toggle('moving',!!tr.img&&tr.move);
+}
+function trLoad(src,done){const im=new Image();im.onload=()=>{tr.img=im;tr.src=src;trUI();draw();done&&done()};im.onerror=()=>trMsg('No se pudo abrir esa imagen.');im.src=src}
+$('tr-up').onclick=()=>$('tr-file').click();
+$('tr-file').onchange=e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;trMsg('');
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{/* se reduce a 1600 px como máximo para poder recordarla */
+    const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    const g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    Object.assign(tr,{sc:100,dx:0,dy:0,show:true});trLoad(c.toDataURL('image/webp',.85),trSave);
+  };
+  im.onerror=()=>{URL.revokeObjectURL(url);trMsg('No se pudo abrir esa imagen.')};
+  im.src=url;
+};
+$('tr-op').oninput=e=>{tr.op=+e.target.value;trUI();draw()};$('tr-op').onchange=trSave;
+$('tr-sc').oninput=e=>{tr.sc=+e.target.value;trUI();draw()};$('tr-sc').onchange=trSave;
+$('tr-move').onclick=()=>{tr.move=!tr.move;trUI()};
+$('tr-show').onclick=()=>{tr.show=!tr.show;trUI();draw();trSave()};
+$('tr-fit').onclick=()=>{Object.assign(tr,{sc:100,dx:0,dy:0});trUI();draw();trSave()};
+$('tr-del').onclick=()=>{Object.assign(tr,{img:null,src:'',move:false});try{localStorage.removeItem(TKEY)}catch(e){}trMsg('');trUI();draw()};
 function start(d){
+  try{const t=JSON.parse(localStorage.getItem(TKEY));if(t&&typeof t.src==='string'&&t.src.startsWith('data:image/')){
+    for(const k of['op','sc','dx','dy'])if(Number.isFinite(t[k]))tr[k]=t[k];tr.show=t.show!==false;trLoad(t.src)}}catch(e){}
+  trUI();
   let ok=load(d);
   if(!ok){try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}}
-  $('cell').value=px;$('gridbtn').setAttribute('aria-pressed',showGrid);setMini(mini);for(const k of[1,2])$('c-'+k).setAttribute('aria-pressed',k===color);
+  $('psize').value=String(patSize);$('cell').value=px;$('ssize').value=String(sScale);$('gridbtn').setAttribute('aria-pressed',showGrid);setMini(mini);marks();thumbs();pkShow();
   ui();fit();
   const ro=new ResizeObserver(fit);ro.observe(stage);
 }
