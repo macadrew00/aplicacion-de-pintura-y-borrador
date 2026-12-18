@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuadrícula rosa</title>
-<meta name="claude:search" content="Aplicación de dibujo pixel art a pantalla completa sobre una cuadrícula de cuadraditos rosa claro. Se pinta celda a celda en rosa oscuro o verde lima con pincel, borrador, cubeta de relleno y línea, desde un menú en una ventana flotante que se puede mover y plegar. Parecido a un patrón de punto de cruz, ganchillo o tapiz en rosa.">
+<meta name="claude:search" content="Aplicación de dibujo pixel art a pantalla completa sobre una cuadrícula de cuadraditos rosa claro. Se pinta celda a celda en rosa oscuro o verde lima con pincel, borrador, cubeta de relleno y línea, desde un menú en una ventana flotante que se puede mover y plegar, y el dibujo se descarga como imagen PNG. Parecido a un patrón de punto de cruz, ganchillo o tapiz en rosa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <style>
@@ -76,9 +76,11 @@ label{font-size:13px;display:grid;gap:4px;opacity:.9}
       <button id="gridbtn" aria-pressed="true" title="Mostrar líneas (G)">Líneas</button>
       <button id="fs" title="Pantalla completa">Pantalla</button>
     </div>
+    <div class="sec one"><button id="dl" title="Guardar el dibujo como imagen PNG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Descargar PNG</button></div>
+    <p class="hint" id="dlmsg" role="status" hidden></p>
     <div class="sec one"><button id="clear">Limpiar todo</button></div>
     <div class="sec" id="confirm" hidden><span>¿Borrar todo el dibujo?</span><button id="yes">Sí</button><button id="no">No</button></div>
-    <p class="hint">Clic derecho borra. Se guarda solo en este navegador.</p>
+    <p class="hint">Clic derecho borra. El dibujo se guarda solo en este navegador; descárgalo como PNG para tenerlo siempre.</p>
   </div>
 </div>
 
@@ -205,6 +207,33 @@ $('size').onchange=e=>size=+e.target.value;
 $('undo').onclick=()=>{if(!undo.length)return;redo.push(cells.slice());cells=pad(undo.pop());draw();save();ui()};
 $('redo').onclick=()=>{if(!redo.length)return;undo.push(cells.slice());cells=pad(redo.pop());draw();save();ui()};
 $('gridbtn').onclick=()=>{showGrid=!showGrid;$('gridbtn').setAttribute('aria-pressed',showGrid);draw();save()};
+/* descargar: imagen de 1920 px de ancho, con las líneas si están visibles */
+function renderPNG(){
+  const c=document.createElement('canvas'),g=c.getContext('2d');
+  c.width=W*px;c.height=H*px;
+  g.fillStyle=LIGHT;g.fillRect(0,0,c.width,c.height);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=cells[y*W+x];if(v){g.fillStyle=COLORS[v];g.fillRect(x*px,y*px,px,px)}}
+  if(showGrid){g.strokeStyle=LINE;g.globalAlpha=.6;g.lineWidth=1;g.beginPath();
+    for(let x=1;x<W;x++){g.moveTo(x*px+.5,0);g.lineTo(x*px+.5,c.height)}
+    for(let y=1;y<H;y++){g.moveTo(0,y*px+.5);g.lineTo(c.width,y*px+.5)}
+    g.stroke()}
+  return new Promise(r=>c.toBlob(r,'image/png'));
+}
+function dlMsg(t){const m=$('dlmsg');m.textContent=t;m.hidden=!t}
+const dlP=window.claude?.use?window.claude.use('downloads').catch(()=>null):Promise.resolve(null);
+$('dl').onclick=async()=>{
+  dlMsg('');
+  const blob=await renderPNG(),d=new Date(),name='cuadricula-rosa-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.png';
+  const downloads=window.claude?.use?await Promise.race([dlP,new Promise(r=>setTimeout(()=>r(null),3000))]):null;
+  if(downloads){
+    try{await downloads.save({filename:name,data:blob});dlMsg('Imagen guardada.')}
+    catch(e){dlMsg(e?.code==='declined'?'Descarga cancelada.':e?.code==='rate_limited'?'Espera un momento y vuelve a intentarlo.':'No se pudo descargar aquí. Abre la página en un navegador de computadora.')}
+    return;
+  }
+  /* fuera de Claude (por ejemplo, abriendo el archivo directamente) */
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
 $('fs').onclick=async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(e){$('fs').disabled=true;$('fs').title='Tu navegador no permite pantalla completa aquí'}};
 $('clear').onclick=()=>{$('confirm').hidden=false};
 $('no').onclick=()=>{$('confirm').hidden=true};
